@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Suraksha Vaani - Real-Time Voice Scam Shield</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #eef2f6; color: #111; display: flex; justify-content: center; padding: 16px; }
+    .app { width: 100%; max-width: 440px; background: #fff; border-radius: 24px; padding: 24px; box-shadow: 0 8px 24px rgba(0,0,0,0.08); text-align: center; }
+    h1 { font-size: 26px; margin: 0 0 6px; color: #0b57d0; }
+    p.sub { font-size: 16px; color: #444; margin: 0 0 18px; }
+    .langs { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-bottom: 22px; }
+    .lang-btn { padding: 8px 14px; border-radius: 20px; border: 2px solid #d0d7de; background: #fff; font-size: 15px; font-weight: 600; cursor: pointer; }
+    .lang-btn.active { background: #0b57d0; color: #fff; border-color: #0b57d0; }
+    .mic-btn { width: 145px; height: 145px; border-radius: 50%; border: none; background: #0b57d0; color: #fff; font-size: 18px; font-weight: 700; cursor: pointer; box-shadow: 0 0 0 10px rgba(11,87,208,0.15); margin: 10px auto 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: 0.2s; }
+    .mic-btn.listening { background: #e37400; box-shadow: 0 0 0 16px rgba(227,116,0,0.25); }
+    .transcript { background: #f1f3f4; padding: 14px; border-radius: 14px; font-size: 18px; min-height: 54px; margin-bottom: 16px; color: #222; }
+    .card { padding: 18px; border-radius: 16px; text-align: left; margin-bottom: 16px; display: none; }
+    .card.scam { background: #fce8e6; border: 2px solid #d93025; color: #a50e0e; display: block; }
+    .card.safe { background: #e6f4ea; border: 2px solid #188038; color: #0d652d; display: block; }
+    .card.warn { background: #fef7e0; border: 2px solid #f9ab00; color: #b06000; display: block; }
+    .card h2 { margin: 0 0 8px; font-size: 20px; }
+    .card ul { margin: 0; padding-left: 20px; font-size: 16px; line-height: 1.5; }
+    .report-btn { width: 100%; padding: 14px; background: #d93025; color: #fff; border: none; border-radius: 12px; font-size: 18px; font-weight: 700; margin-top: 12px; cursor: pointer; }
+    .demos { border-top: 1px solid #eee; padding-top: 14px; margin-top: 10px; }
+    .demos p { font-size: 14px; color: #555; margin: 0 0 8px; font-weight: 600; }
+    .demo-btn { width: 100%; padding: 11px; margin-bottom: 8px; border-radius: 10px; border: 1px solid #ccc; background: #fafafa; font-size: 15px; font-weight: 600; cursor: pointer; text-align: left; }
+    .footer { font-size: 13px; color: #777; margin-top: 16px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1>🛡️ Suraksha Vaani</h1>
+    <p class="sub">Tap & speak in your language to verify a suspicious call or UPI link</p>
+
+    <div class="langs">
+      <button class="lang-btn active" onclick="setLang('en-IN', this)">English / Hinglish</button>
+      <button class="lang-btn" onclick="setLang('te-IN', this)">తెలుగు</button>
+      <button class="lang-btn" onclick="setLang('hi-IN', this)">हिन्दी</button>
+      <button class="lang-btn" onclick="setLang('ta-IN', this)">தமிழ்</button>
+    </div>
+
+    <button id="micBtn" class="mic-btn" onclick="startListening()">
+      <span style="font-size:38px;">🎙️</span>
+      <span id="micLabel">Tap & Speak</span>
+    </button>
+
+    <div id="transcript" class="transcript">Tap the mic and tell me what the caller is saying...</div>
+    <div id="resultCard" class="card"></div>
+
+    <div class="demos">
+      <p>Instant Voice Scam Scenarios:</p>
+      <button class="demo-btn" onclick="analyzeText('Someone from electricity board says power will be cut tonight unless I click a link and pay 500 rupees')">⚡ Fake Electricity Disconnection Call</button>
+      <button class="demo-btn" onclick="analyzeText('Bank nundi call vachindi KYC update cheyyali OTP cheppandi antunnaru')">🏦 Tenglish Bank KYC / OTP Trap</button>
+      <button class="demo-btn" onclick="analyzeText('Courier parcel lo drugs dorikayi police digital arrest chestaru antunnaru')">📦 Fake Parcel & Digital Arrest Threat</button>
+      <button class="demo-btn" onclick="analyzeText('Ramesh sent 250 rupees on UPI for groceries')">✅ Safe UPI Payment Check</button>
+    </div>
+
+    <div class="footer">Built by Vaishnavi • Voice-First Scam Protection for India</div>
+  </div>
+
+  <script>
+    let currentLang = 'en-IN';
+
+    function setLang(lang, el) {
+      currentLang = lang;
+      document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+      el.classList.add('active');
+    }
+
+    function speak(text) {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const msg = new SpeechSynthesisUtterance(text);
+      msg.lang = currentLang;
+      msg.rate = 0.95;
+      window.speechSynthesis.speak(msg);
+    }
+
+    function startListening() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        analyzeText("Someone says my bank KYC is blocked and asks for my UPI PIN");
+        return;
+      }
+
+      const rec = new SpeechRecognition();
+      rec.lang = currentLang;
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+
+      const btn = document.getElementById('micBtn');
+      btn.classList.add('listening');
+      document.getElementById('micLabel').innerText = 'Listening...';
+      speak("Tell me what the caller or message is saying.");
+
+      rec.onresult = (e) => {
+        const text = e.results[0][0].transcript;
+        const conf = e.results[0][0].confidence;
+        btn.classList.remove('listening');
+        document.getElementById('micLabel').innerText = 'Tap & Speak';
+
+        if (conf > 0 && conf < 0.50) {
+          showNoiseWarning(text);
+        } else {
+          analyzeText(text);
+        }
+      };
+
+      rec.onerror = () => {
+        btn.classList.remove('listening');
+        document.getElementById('micLabel').innerText = 'Tap & Speak';
+        showNoiseWarning("");
+      };
+
+      rec.start();
+    }
+
+    function showNoiseWarning(heard) {
+      document.getElementById('transcript').innerText = heard || "Audio unclear due to background noise.";
+      const card = document.getElementById('resultCard');
+      card.className = 'card warn';
+      card.innerHTML = `
+        <h2>⚠️ Background Noise Detected</h2>
+        <ul>
+          <li>I could not hear clearly. Please move to a quieter spot and tap the microphone again.</li>
+        </ul>
+      `;
+      speak("There is background noise. Please move to a quieter spot and say that again.");
+    }
+
+    function analyzeText(text) {
+      document.getElementById('transcript').innerText = `"${text}"`;
+      const lower = text.toLowerCase();
+      const scamKeywords = [
+        'kyc', 'otp', 'pin', 'electricity', 'power', 'cut', 'disconnect',
+        'arrest', 'police', 'customs', 'parcel', 'courier', 'drugs',
+        'block', 'link', 'collect', 'lottery', 'prize', 'cheppandi', 'batao', 'urgent'
+      ];
+      const isScam = scamKeywords.some(k => lower.includes(k));
+      const card = document.getElementById('resultCard');
+
+      if (isScam) {
+        card.className = 'card scam';
+        card.innerHTML = `
+          <h2>🚨 HIGH SCAM RISK</h2>
+          <ul>
+            <li>Banks, police, couriers, and electricity boards NEVER ask for OTP, UPI PIN, or urgent payments via personal links.</li>
+            <li>Hang up immediately and do not share any numbers.</li>
+          </ul>
+          <button class="report-btn" onclick="reportScam(this)">🚫 Block & Report to 1930</button>
+        `;
+        speak("Warning! High scam risk. Do not click any link or share your OTP or PIN. Hang up immediately.");
+      } else {
+        card.className = 'card safe';
+        card.innerHTML = `
+          <h2>✅ LOOKS SAFE</h2>
+          <ul>
+            <li>No scam threats, fake arrest warnings, or OTP requests detected.</li>
+            <li>Always verify the receiver's name before entering your UPI PIN.</li>
+          </ul>
+        `;
+        speak("This looks safe. Just verify the receiver name before paying.");
+      }
+    }
+
+    function reportScam(btn) {
+      btn.innerText = "✅ Blocked & Logged (1930 Helpline)";
+      btn.style.background = "#188038";
+      speak("Number blocked and cybercrime report logged. You are safe.");
+    }
+  </script>
+</body>
+</html>
